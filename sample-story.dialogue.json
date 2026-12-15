@@ -1,0 +1,174 @@
+{
+  "format": "dialogue-studio-import/1.0",
+  "metadata": {
+    "source_system": "ChatGPT-4o (Story Engine)",
+    "exported_at": "2026-10-09T08:30:00.000Z",
+    "author": "نویسنده سناریو هوش مصنوعی",
+    "description": "داستان کوتاه انیمیشن ایرانی: راز کوزه عتیقه زرند",
+    "notes": "این پرونده به‌طور خودکار جهت ورود به Dialogue Studio AI تنظیم گردیده است. زمان‌بندی‌ها فرضی و برآوردی هستند."
+  },
+  "project": {
+    "title": "راز کوزه عتیقه زرند",
+    "logline": "دو معمار قدیمی زرند در حین مرمت یک بادگیر کهن، کوزه‌ای اسرارآمیز با نقش‌های ناشناخته پیدا می‌کنند و بر سر نگهداری یا تحویل آن به میراث فرهنگی با مأمور شهرداری بحث می‌کنند.",
+    "language": "fa-IR",
+    "style": "پویانمایی کمدی معمایی - لهجه بومی کرمان و زرند",
+    "target_audience": "نوجوانان و خانواده"
+  },
+  "characters": [
+    {
+      "external_id": "char_hasan",
+      "name": "عمو حسن",
+      "role": "protagonist",
+      "description": "پیرمرد شوخ‌طبع و ریش‌سفید محله زرند، علاقه‌مند به عتیقه‌جات و تاریخ محلی، همیشه عینک ته‌استکانی‌اش را بالا می‌زند.",
+      "appearance_notes": "کت مخمل خاکستری، کلاه نمدی سنتی، ریش سفید پروفسوری، شال فیروزه‌ای دور کمر",
+      "personality_traits": "کنجکاو، نکته‌سنج، میانجی‌گر، عاشق چای هل‌دار",
+      "speaking_style": "آرام و شمرده همراه با اصطلاحات بومی زرندی مانند «هَمین‌جور» و «وَرخیز»",
+      "suggested_voice": "Charon",
+      "suggested_speed": 1.0,
+      "relationships": "دوست صمیمی استاد جعفر و دایی ناتنی مصیب"
+    },
+    {
+      "external_id": "char_jafar",
+      "name": "استاد جعفر",
+      "role": "supporting",
+      "description": "استادکار قدیمی و بنای سنتی زرند، با دستان پینه‌بسته و چشمانی دقیق که کوچک‌ترین کجی دیوار را می‌بیند.",
+      "appearance_notes": "کاپشن جین خاکی، دستمال یزدی دور گردن، کلاه ایمنی نقره‌ای رنگ‌ورورفته، ماله فلزی در دست",
+      "personality_traits": "سریع‌الخشم اما زودآشتی، بسیار حساس روی اصول مهندسی سنتی، دلسوز",
+      "speaking_style": "پرانرژی و هیجانی، تکیه‌کلام: «ای بادگیر تا قیامت نفس می‌کشه!»",
+      "suggested_voice": "Fenrir",
+      "suggested_speed": 1.05,
+      "relationships": "رفیق پنجاه‌ساله عمو حسن"
+    },
+    {
+      "external_id": "char_mosayeb",
+      "name": "مصیب (پلیس ساختمان)",
+      "role": "antagonist",
+      "description": "مأمور جوان، جدی و وظیفه‌شناس شهرداری زرند با موتور گازی معروفش که همواره کتابچه مقررات همراه دارد.",
+      "appearance_notes": "کاپشن بادگیر سرمه‌ای با نشان شهرداری زرند، کلاه‌کاسکت سفید، دفترچه یادداشت بزرگ در دست",
+      "personality_traits": "مقرراتی، دقیق، دارای حس شوخ‌طبعی پنهان",
+      "speaking_style": "لحن اداری آمیخته با گویش محلی، جملات مقطع و رسمی",
+      "suggested_voice": "Puck",
+      "suggested_speed": 0.95,
+      "relationships": "خواهرزاده عمو حسن و پیگیر تخلفات ساختمانی"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "پای بادگیر کهن در باغ پسته",
+      "location": "کوچه‌باغ قدیمی زرند، کنار بادگیر نیمه‌مرمت‌شده",
+      "time_of_day": "غروب آفتاب",
+      "shot_description": "نمای اکستریم واید از بافت تاریخی زرند و غروب طلایی خورشید روی کاهگل دیوارها، با گرد و خاک ملایم برآمده از کارگاه مرمت.",
+      "target_duration_seconds": 38,
+      "narrative_notes": "کشف کوزه خاکی توسط استاد جعفر و واکنش عمو حسن",
+      "dialogues": [
+        {
+          "line_number": 1,
+          "character_ref": "char_jafar",
+          "text": "عمو حسن! دست نگه دار، ببین زیر این خشت خام چی گیر افتاده! یه کوزه با خطوط فیروزه‌ای عجیب!",
+          "emotion": "excited",
+          "delivery": "urgent",
+          "pause_before_ms": 200,
+          "pause_after_ms": 400,
+          "planned_duration_ms": 4200,
+          "timeline_plan": {
+            "estimated_start_ms": 0,
+            "estimated_end_ms": 4200,
+            "is_estimated": true,
+            "timing_source": "external_script_plan"
+          },
+          "narrative_subtext": "شگفتی از پیدا شدن عتیقه",
+          "visual_prompt": "Cinematic shot of a master Persian mason uncovering an ancient engraved turquoise ceramic jar from a mudbrick wall under sunset light.",
+          "camera_prompt": "Low angle push-in moving towards the dusty hands and ancient artifact."
+        },
+        {
+          "line_number": 2,
+          "character_ref": "char_hasan",
+          "text": "آروم جعفر! داد نزن، صدای اون موتور گازی مصیب از ته کوچه میاد! اگه ببینه صورت‌جلسه‌اش می‌کنه!",
+          "emotion": "worried",
+          "delivery": "whispering",
+          "pause_before_ms": 300,
+          "pause_after_ms": 500,
+          "planned_duration_ms": 4600,
+          "timeline_plan": {
+            "estimated_start_ms": 4700,
+            "estimated_end_ms": 9300,
+            "is_estimated": true,
+            "timing_source": "external_script_plan"
+          },
+          "narrative_subtext": "احتیاط و پنهان‌کاری در برابر بازرس",
+          "visual_prompt": "Elderly Iranian grandfather in a felt cap looking over his shoulder nervously with golden sunset lighting.",
+          "camera_prompt": "Over-the-shoulder medium shot showing the dusty alley behind him."
+        },
+        {
+          "line_number": 3,
+          "character_ref": "char_mosayeb",
+          "text": "سلام بر اساتید معماری سنتی! این گرد و غبار مشکوک چیه؟ نکنه باز بدون استعلام گودبرداری کردید؟",
+          "emotion": "serious",
+          "delivery": "calm",
+          "pause_before_ms": 400,
+          "pause_after_ms": 300,
+          "planned_duration_ms": 5100,
+          "timeline_plan": {
+            "estimated_start_ms": 9800,
+            "estimated_end_ms": 14900,
+            "is_estimated": true,
+            "timing_source": "external_script_plan"
+          },
+          "narrative_subtext": "ورود ناگهانی بازرس قانون",
+          "visual_prompt": "Young municipality officer stepping off a vintage moped in a dusty historic desert alley with clipboard in hand.",
+          "camera_prompt": "Wide shot framing all three characters in front of the rustic windcatcher tower."
+        }
+      ]
+    },
+    {
+      "scene_number": 2,
+      "title": "مذاکره روی پله‌های بادگیر",
+      "location": "ایوان خنک بادگیر با سفره قلمکار",
+      "time_of_day": "شامگاه",
+      "shot_description": "نمای داخلی گرم با چراغ گردسوز و فنجان‌های چای کمرباریک زعفرانی روی میز چوبی که کوزه در مرکز آن می‌درخشد.",
+      "target_duration_seconds": 32,
+      "narrative_notes": "توافق بر سر ارسال رسمی کوزه به اداره میراث فرهنگی استان کرمان",
+      "dialogues": [
+        {
+          "line_number": 1,
+          "character_ref": "char_hasan",
+          "text": "مصیب جان، این گنج مال مردم زرنده؛ فردا صبح سه نفری می‌بریمش اداره میراث، نه یه خش بهش بیفته و نه قانون نادیده گرفته بشه.",
+          "emotion": "friendly",
+          "delivery": "natural",
+          "pause_before_ms": 250,
+          "pause_after_ms": 450,
+          "planned_duration_ms": 5800,
+          "timeline_plan": {
+            "estimated_start_ms": 0,
+            "estimated_end_ms": 5800,
+            "is_estimated": true,
+            "timing_source": "external_script_plan"
+          },
+          "narrative_subtext": "صلح و احترام به میراث ملی",
+          "visual_prompt": "Warm interior of a Persian windcatcher room with traditional tea set and three men gathered around an ancient artifact.",
+          "camera_prompt": "Slow pan across the characters with soft lantern lighting and warm color grading."
+        },
+        {
+          "line_number": 2,
+          "character_ref": "char_mosayeb",
+          "text": "قبوله دایی جان! منم برگه‌اش رو به عنوان اهدای میراث نیاکان ثبت می‌کنم، به شرطی که چای هل‌دارت رو برام بریزی!",
+          "emotion": "happy",
+          "delivery": "laughing",
+          "pause_before_ms": 300,
+          "pause_after_ms": 600,
+          "planned_duration_ms": 4900,
+          "timeline_plan": {
+            "estimated_start_ms": 6100,
+            "estimated_end_ms": 11000,
+            "is_estimated": true,
+            "timing_source": "external_script_plan"
+          },
+          "narrative_subtext": "پایان شیرین و همدلانه",
+          "visual_prompt": "The young inspector smiling and putting his pen away while reaching for a traditional Persian tea glass.",
+          "camera_prompt": "Close-up on smiling faces illuminated by gentle kerosene lantern flame."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,517 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dialogue-studio.ai/schemas/dialogue-production-project-v1.0.json",
+  "title": "Dialogue Studio AI — Full Production Project Import Schema",
+  "description": "Authoritative schema for portable full-production animation projects authored in ChatGPT or other AI tools for round-trip import into Dialogue Studio AI.",
+  "type": "object",
+  "required": [
+    "format",
+    "metadata",
+    "project",
+    "characters",
+    "scenes"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "dialogue-production-project/1.0",
+      "description": "Standard contract identifier. Must be exactly 'dialogue-production-project/1.0'."
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "source_system",
+        "exported_at",
+        "author",
+        "description",
+        "schema_version"
+      ],
+      "properties": {
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Identifier of the authoring system, e.g. 'ChatGPT-4o (Story Engine)'."
+        },
+        "exported_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of export generation."
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Human or AI writer name."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "High-level description of this project export."
+        },
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "target_engine": {
+          "type": "string",
+          "default": "Dialogue Studio AI"
+        },
+        "fps": {
+          "type": "integer",
+          "enum": [24, 25, 30],
+          "default": 24,
+          "description": "Target cinematic frame rate."
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": ["16:9", "9:16", "1:1", "2.39:1"],
+          "default": "16:9",
+          "description": "Default aspect ratio."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "title",
+        "language",
+        "style"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Project title in Persian or English."
+        },
+        "logline": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "synopsis": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "default": "fa-IR",
+          "description": "Language code, e.g. 'fa-IR'."
+        },
+        "style": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250,
+          "description": "Visual and narrative art direction, e.g. 'Cinematic 3D animation, photorealistic lighting'."
+        },
+        "target_audience": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "continuity_rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "characters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "external_id",
+          "name",
+          "role",
+          "description"
+        ],
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{2,64}$",
+            "description": "Unique stable external identifier for cross-referencing."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Full character name."
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "appearance_notes": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Detailed visual description: face, costume, hair, proportions, colors."
+          },
+          "personality_traits": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "speaking_style": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "suggested_voice": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "suggested_speed": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 2.0
+          },
+          "relationships": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "image_reference_anchors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label"],
+              "properties": {
+                "label": { "type": "string" },
+                "description": { "type": "string" },
+                "url": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": [
+          "external_id",
+          "scene_number",
+          "title",
+          "location",
+          "description",
+          "target_duration_ms",
+          "dialogue",
+          "shots"
+        ],
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{2,64}$"
+          },
+          "scene_number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "atmosphere": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "time_of_day": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_duration_ms": {
+            "type": "integer",
+            "minimum": 1000
+          },
+          "dialogue": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "external_id",
+                "speaker_external_id",
+                "text",
+                "timeline_plan"
+              ],
+              "properties": {
+                "external_id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{2,64}$"
+                },
+                "speaker_external_id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{2,64}$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000,
+                  "description": "Persian dialogue text with exact ZWNJ and punctuation."
+                },
+                "emotion": {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                "delivery": {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                "pause_before_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000,
+                  "default": 300
+                },
+                "pause_after_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000,
+                  "default": 0
+                },
+                "narrative_subtext": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "timeline_plan": {
+                  "type": "object",
+                  "required": [
+                    "start_ms",
+                    "end_ms",
+                    "timing_source"
+                  ],
+                  "properties": {
+                    "start_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "end_ms": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "timing_source": {
+                      "type": "string",
+                      "enum": ["script_estimate", "user_planned"],
+                      "default": "script_estimate",
+                      "description": "MUST indicate estimated/planned timing. Text exports must not claim measured audio timing."
+                    },
+                    "estimated_duration_ms": {
+                      "type": "integer",
+                      "minimum": 100
+                    }
+                  }
+                },
+                "spans_shots": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Optional list of shot external IDs if dialogue line spans multiple shots."
+                }
+              }
+            }
+          },
+          "shots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "external_id",
+                "sequence_order",
+                "title",
+                "description",
+                "duration_ms",
+                "start_ms",
+                "end_ms",
+                "camera_shot_type",
+                "camera_angle",
+                "camera_movement",
+                "visual_prompt_en"
+              ],
+              "properties": {
+                "external_id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{2,64}$"
+                },
+                "sequence_order": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "duration_ms": {
+                  "type": "integer",
+                  "minimum": 500
+                },
+                "start_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_ms": {
+                  "type": "integer",
+                  "minimum": 500
+                },
+                "character_external_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dialogue_line_external_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "camera_shot_type": {
+                  "type": "string",
+                  "enum": [
+                    "establishing",
+                    "wide",
+                    "medium",
+                    "close_up",
+                    "extreme_close_up",
+                    "reaction",
+                    "over_the_shoulder",
+                    "insert",
+                    "point_of_view"
+                  ]
+                },
+                "camera_angle": {
+                  "type": "string",
+                  "enum": [
+                    "eye_level",
+                    "low_angle",
+                    "high_angle",
+                    "dutch_angle",
+                    "birds_eye",
+                    "worms_eye"
+                  ]
+                },
+                "camera_movement": {
+                  "type": "string",
+                  "enum": [
+                    "static",
+                    "pan",
+                    "tilt",
+                    "dolly",
+                    "truck",
+                    "pedestal",
+                    "zoom_in",
+                    "zoom_out",
+                    "tracking",
+                    "handheld",
+                    "arc"
+                  ]
+                },
+                "lens_description": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "subject_action": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "facial_expression": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "body_language": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "lighting": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "environment": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "visual_style": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "continuity_notes": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "visual_prompt_en": {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 2000,
+                  "description": "Cinematic visual prompt in English for Veo / Flow / Generic AI video generators."
+                },
+                "dialogue_fa": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "negative_constraints": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "target_video_provider": {
+                  "type": "string",
+                  "enum": ["veo", "flow", "generic"],
+                  "default": "veo"
+                },
+                "target_aspect_ratio": {
+                  "type": "string",
+                  "enum": ["16:9", "9:16", "1:1", "2.39:1"],
+                  "default": "16:9"
+                },
+                "first_frame_reference_anchor": {
+                  "type": ["string", "null"]
+                },
+                "last_frame_reference_anchor": {
+                  "type": ["string", "null"]
+                },
+                "is_reaction_shot": {
+                  "type": "boolean",
+                  "default": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

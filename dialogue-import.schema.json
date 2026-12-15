@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dialoguestudio.ai/schemas/dialogue-import-v1.json",
+  "title": "DialogueStudioExternalImport",
+  "description": "Portable UTF-8 schema for importing stories, characters, scenes, and dialogues generated from ChatGPT or external AI writing tools into Dialogue Studio AI.",
+  "type": "object",
+  "required": ["format", "metadata", "project", "characters", "scenes"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "dialogue-studio-import/1.0",
+      "description": "Strict schema format identifier and version"
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["source_system", "exported_at"],
+      "additionalProperties": true,
+      "properties": {
+        "source_system": {
+          "type": "string",
+          "description": "External authoring system (e.g., ChatGPT-4o, Claude, Manual)"
+        },
+        "exported_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 export timestamp"
+        },
+        "author": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": ["title", "language"],
+      "additionalProperties": true,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Project title in Persian or target language"
+        },
+        "logline": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "One or two sentence summary of the story"
+        },
+        "language": {
+          "type": "string",
+          "default": "fa-IR",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Genre, tone and visual style definition"
+        },
+        "target_audience": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "characters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["external_id", "name"],
+        "additionalProperties": true,
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "description": "Stable unique identifier in the external export"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Character display name in Persian"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["protagonist", "antagonist", "supporting", "cameo", "narrator"],
+            "default": "supporting"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "appearance_notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Visual continuity details for AI video generators"
+          },
+          "personality_traits": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "speaking_style": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Dialogue quirks, speed, and typical phrasing"
+          },
+          "suggested_voice": {
+            "type": "string",
+            "enum": ["Puck", "Charon", "Kore", "Fenrir", "Zephyr"],
+            "description": "Recommended Google Gemini TTS voice identifier"
+          },
+          "suggested_speed": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 2.0,
+            "default": 1.0
+          },
+          "relationships": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["scene_number", "title", "dialogues"],
+        "additionalProperties": true,
+        "properties": {
+          "scene_number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "time_of_day": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "shot_description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Framing and visual description for scene"
+          },
+          "target_duration_seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "narrative_notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "dialogues": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": ["line_number", "character_ref", "text"],
+              "additionalProperties": true,
+              "properties": {
+                "line_number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000
+                },
+                "character_ref": {
+                  "type": "string",
+                  "description": "Must match a character external_id in the characters array"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "Persian spoken dialogue text, preserving ZWNJ and punctuation"
+                },
+                "emotion": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "default": "neutral"
+                },
+                "delivery": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "default": "natural"
+                },
+                "pause_before_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30000,
+                  "default": 0
+                },
+                "pause_after_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30000,
+                  "default": 0
+                },
+                "planned_duration_ms": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 60000,
+                  "description": "Estimated script reading duration (NOT real measured audio)"
+                },
+                "timeline_plan": {
+                  "type": "object",
+                  "properties": {
+                    "estimated_start_ms": { "type": "integer", "minimum": 0 },
+                    "estimated_end_ms": { "type": "integer", "minimum": 0 },
+                    "is_estimated": { "type": "boolean", "default": true },
+                    "timing_source": { "type": "string", "default": "external_script_plan" }
+                  }
+                },
+                "narrative_subtext": {
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                "visual_prompt": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "description": "Optional English visual scene prompt for Veo/Flow"
+                },
+                "camera_prompt": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "description": "Optional English camera direction and movement prompt"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
