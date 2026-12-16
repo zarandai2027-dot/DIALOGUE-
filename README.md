@@ -30,8 +30,7 @@ npm run dev
 
 - ایمیل: [mojtaba0150@yahoo.com](mailto:mojtaba0150@yahoo.com)
 - GitHub سازنده: [zarandai2027-dot](https://github.com/zarandai2027-dot)
-- [حمایت از توسعه دیالوگ](https://donofa.com/dialogue)
-
+- [حمایت از توسعه دیالوگ](https://mahak-charity.org/online-payment)
 ## دربارهٔ این بسته
 
 این بسته سورس عمومی بدون سامانهٔ فعال‌سازی، ابزار صدور و کلیدهای لایسنس است. Gemini به کلید خود کاربر نیاز دارد. موتورهای Tiny-Ava و NestAPI هنوز به برنامه متصل نشده‌اند. برای استفاده مسئولانه از خدمات هوش مصنوعی، شرایط هر سرویس را بررسی کنید.
