@@ -1,7 +1,7 @@
 {
   "name": "zaranim-dialogue-studio",
   "private": true,
-  "version": "1.4.6",
+  "version": "1.4.9",
   "type": "module",
   "main": "dist-electron/main.mjs",
   "preload": "dist-electron/preload.cjs",
@@ -16,6 +16,7 @@
     "electron-dev": "npm run build:electron && electron .",
     "electron-build": "npm run build:all && electron-builder build --win nsis --publish never",
     "electron-build-portable": "npm run build:all && electron-builder build --win portable --publish never",
+    "electron-build-publish": "npm run build:all && electron-builder build --win nsis --publish always",
     "build:all": "npm run build && npm run build:electron"
   },
   "dependencies": {
@@ -26,8 +27,10 @@
     "electron-is-dev": "^3.0.1",
     "electron-updater": "^6.1.1",
     "express": "^4.21.2",
+    "ffmpeg-static": "^5.3.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-router-dom": "^7.18.7",
@@ -59,11 +62,13 @@
       "dist-electron/*.mjs",
       "dist-electron/preload.cjs",
       "package.json",
+      "license-public.pem",
       "assets/dialogue.ico",
       "sample-story.dialogue.json",
       "dialogue-import.schema.json",
       "production-project.schema.json",
-      "sample-production-project.production.json"
+      "sample-production-project.production.json",
+      "chatgpt-production-prompt-template.md"
     ],
     "win": {
       "target": [
@@ -87,7 +92,10 @@
       "owner": "zarandai2027-dot",
       "repo": "dialogue-studio"
     },
-    "artifactName": "Dialogue-${version}-Setup.${ext}"
+    "artifactName": "Dialogue-${version}-Setup.${ext}",
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/ffmpeg.exe"
+    ]
   },
   "author": "Mojtaba Afshar",
   "description": "دیالوگ | استودیوی تولید و مدیریت صدای دیالوگ"

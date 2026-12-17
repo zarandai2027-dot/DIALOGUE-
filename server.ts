@@ -4,7 +4,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
-import { GeminiTtsAdapter, resolveGeminiVoiceName } from './server/audio/geminiTtsAdapter.ts';
+import { characterFields, type CharacterPreset } from './src/utils/characterTransfer.ts';
+import { resolveGeminiVoiceName } from './server/audio/geminiTtsAdapter.ts';
+import { MultiTtsAdapter } from './server/audio/multiTtsAdapter.ts';
 import { AudioStorageManager } from './server/audio/audioStorage.ts';
 import {
   DialogueImportValidator,
@@ -60,7 +62,7 @@ const PORT = process.env.ZARANIM_DESKTOP === '1' ? 39421 : Number(process.env.PO
 const DATA_DIR = process.env.ZARANIM_DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 
-const ttsAdapter = new GeminiTtsAdapter();
+const ttsAdapter = new MultiTtsAdapter();
 const audioStorage = new AudioStorageManager(path.join(DATA_DIR, 'audio'));
 
 if (process.env.ZARANIM_DESKTOP === '1') {
@@ -90,12 +92,14 @@ if (!fs.existsSync(DATA_DIR)) {
 interface DatabaseSchema {
   projects: Project[];
   characters: Character[];
+  character_presets?: CharacterPreset[];
   scenes: Scene[];
   lines: Line[];
   shots: Shot[];
   reports: ProductionProjectReport[];
   snapshots: ProjectSnapshot[];
   speech_usage?: { total_tokens: number; requests: number };
+  speech_usage_by_model?: Record<string, { requests: number; metered_requests: number; total_tokens: number }>;
   token_usage?: {
     lifetime_tokens: { prompt_tokens: number; candidates_tokens: number; total_tokens: number };
     tts_metrics: { total_characters: number; estimated_audio_tokens: number; total_audio_requests: number };
@@ -362,8 +366,8 @@ class StorageManager {
 
 const storage = new StorageManager();
 
-const APP_VERSION = '1.4.3';
-const APP_RELEASE_TAG = 'v1.4.2-stable';
+const APP_VERSION: string = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
+const APP_RELEASE_TAG = `v${APP_VERSION}`;
 const BUILD_DATE = '2026-10-22';
 
 // In-memory session token tracker
@@ -424,34 +428,20 @@ function recordTokenUsage(params: {
   storage.save();
 }
 
-function recordTtsSpeechUsage(charCount: number, voiceName: string, modelName: string, usageTokens?: number) {
+function recordTtsSpeechUsage(_charCount: number, _voiceName: string, modelName: string, usageTokens?: number) {
   const db = storage.getDb();
-  if (!db.token_usage) {
-    db.token_usage = {
-      lifetime_tokens: { prompt_tokens: 0, candidates_tokens: 0, total_tokens: 0 },
-      tts_metrics: { total_characters: 0, estimated_audio_tokens: 0, total_audio_requests: 0 },
-      total_ai_calls: 0,
-      recent_events: [],
-    };
-  }
-  if (Number.isSafeInteger(usageTokens) && usageTokens! > 0) {
+  db.speech_usage_by_model ??= {};
+  const entry = db.speech_usage_by_model[modelName] ??= { requests: 0, metered_requests: 0, total_tokens: 0 };
+  entry.requests += 1;
+  // Only provider-reported usage is counted. Some engines do not return token usage.
+  if (Number.isSafeInteger(usageTokens) && usageTokens! >= 0) {
+    entry.total_tokens += usageTokens!;
+    entry.metered_requests += 1;
     db.speech_usage ??= { total_tokens: 0, requests: 0 };
     db.speech_usage.total_tokens += usageTokens!;
     db.speech_usage.requests += 1;
   }
-  const estTokens = Math.max(1, Math.ceil(charCount / 3.5));
-  db.token_usage.tts_metrics.total_characters += charCount;
-  db.token_usage.tts_metrics.estimated_audio_tokens += estTokens;
-  db.token_usage.tts_metrics.total_audio_requests += 1;
-
-  recordTokenUsage({
-    action: 'tts_speech',
-    action_label: `تولید گفتار صوتی (${charCount} نویسه • صدای ${voiceName})`,
-    model: modelName,
-    prompt_tokens: estTokens,
-    candidates_tokens: estTokens,
-    total_tokens: estTokens,
-  });
+  storage.save();
 }
 
 function getTokenStats(): TokenUsageStats {
@@ -517,6 +507,7 @@ app.get('/api/tokens', (_req, res) => {
     success: true,
     tokens: getTokenStats(),
     speech_usage: storage.getDb().speech_usage ?? { total_tokens: 0, requests: 0 },
+    speech_usage_by_model: storage.getDb().speech_usage_by_model ?? {},
     runtime_version: getRuntimeVersionInfo(),
   });
 });
@@ -806,6 +797,43 @@ app.delete('/api/projects/:id', (req, res) => {
       lines_count: lns.length,
     },
   });
+});
+
+// Presets belong to the application, independently of any project.
+app.get('/api/character-presets', (_req, res) => {
+  res.json(storage.getDb().character_presets || []);
+});
+app.post('/api/character-presets', (req, res) => {
+  try {
+    const fields = characterFields(req.body);
+    const preset: CharacterPreset = { ...fields, id: generateUUID(), created_at: new Date().toISOString() };
+    const db = storage.getDb();
+    (db.character_presets ||= []).push(preset);
+    storage.save();
+    res.status(201).json(preset);
+  } catch (e) {
+    res.status(400).json({ error: e instanceof Error ? e.message : 'خطا در ذخیره شخصیت پیش‌فرض' });
+  }
+});
+app.put('/api/character-presets/:id', (req, res) => {
+  const db = storage.getDb();
+  const preset = db.character_presets?.find(p => p.id === req.params.id);
+  if (!preset) return res.status(404).json({ error: 'شخصیت پیش‌فرض یافت نشد.' });
+  try {
+    Object.assign(preset, characterFields(req.body));
+    storage.save();
+    res.json(preset);
+  } catch (e) {
+    res.status(400).json({ error: e instanceof Error ? e.message : 'اطلاعات نامعتبر است.' });
+  }
+});
+app.delete('/api/character-presets/:id', (req, res) => {
+  const db = storage.getDb();
+  const index = db.character_presets?.findIndex(p => p.id === req.params.id) ?? -1;
+  if (index < 0) return res.status(404).json({ error: 'شخصیت پیش‌فرض یافت نشد.' });
+  db.character_presets!.splice(index, 1);
+  storage.save();
+  res.json({ success: true });
 });
 
 // List Project Characters
@@ -1310,7 +1338,7 @@ app.post('/api/projects/:id/reorder-scenes', (req, res) => {
 app.get('/api/audio/voices', (req, res) => {
   res.json({
     provider: ttsAdapter.getProviderName(),
-    model: process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
+    model: 'Gemini / Tiny-Ava / NestAPI',
     voices: ttsAdapter.getAvailableVoices(),
   });
 });
@@ -1320,7 +1348,7 @@ const voiceSampleCache = new Map<string, { assetId: string; modelUsed: string }>
 
 // Preview standalone voice sample directly from catalog
 app.post('/api/audio/voices/:id/preview', async (req, res) => {
-  const voiceId = resolveGeminiVoiceName(req.params.id);
+  const voiceId = ttsAdapter.getAvailableVoices().some(v=>v.id===req.params.id) ? req.params.id : resolveGeminiVoiceName(req.params.id);
   const voiceDesc = ttsAdapter.getAvailableVoices().find((v) => v.id === voiceId);
 
   const textToSpeak =
@@ -1350,7 +1378,7 @@ app.post('/api/audio/voices/:id/preview', async (req, res) => {
       speakingRate: 1.0,
     });
 
-    const assetId = `vsample-${voiceId.toLowerCase()}-${generateUUID().slice(0, 8)}`;
+    const assetId = `vsample-${voiceId.toLowerCase().replace(/[^a-z0-9-]/g, '-')}-${generateUUID().slice(0, 8)}`;
     audioStorage.saveAudio(assetId, result.audioBuffer, result.mimeType);
     voiceSampleCache.set(cacheKey, { assetId, modelUsed: result.modelUsed });
 
@@ -1412,7 +1440,7 @@ app.post('/api/characters/:id/preview-voice', async (req, res) => {
     char.updated_at = new Date().toISOString();
     storage.save();
 
-    recordTtsSpeechUsage(textToSpeak.length, voiceToUse, 'gemini-3.8-flash-lite-tts', result.usageTokens);
+    recordTtsSpeechUsage(textToSpeak.length, voiceToUse, result.modelUsed, result.usageTokens);
 
     res.json({
       success: true,
@@ -1525,7 +1553,7 @@ app.get('/api/audio/:assetId', (req, res) => {
     return res.status(404).json({ error: 'فایل صوتی یافت نشد.' });
   }
 
-  res.setHeader('Content-Type', 'audio/wav');
+  res.setHeader('Content-Type', p.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav');
   res.setHeader('Accept-Ranges', 'bytes');
   res.setHeader('Content-Disposition', 'inline');
   res.sendFile(p);
@@ -1538,8 +1566,8 @@ app.get('/api/audio/:assetId/download', (req, res) => {
     return res.status(404).json({ error: 'فایل صوتی یافت نشد.' });
   }
 
-  res.setHeader('Content-Type', 'audio/wav');
-  res.download(p, `dialogue-${req.params.assetId}.wav`);
+  res.setHeader('Content-Type', p.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav');
+  res.download(p, `dialogue-${req.params.assetId}${path.extname(p)}`);
 });
 
 // Detach audio asset from dialogue line without deleting canonical dialogue text
@@ -2441,13 +2469,15 @@ app.post('/api/scenes/:id/duration/commit', async (req, res) => {
         const inputPath = audioStorage.getAudioPath(clipProposal.original_audio_asset_id);
         if (inputPath && fs.existsSync(inputPath)) {
           const newAssetId = `stretch_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-          const stretchResult = await AudioProcessingService.timeStretchAudio(
+          let stretchResult;
+          try { stretchResult = await AudioProcessingService.timeStretchAudio(
             inputPath,
             newAssetId,
             audioDir,
-            clipProposal.original_duration_ms,
+            db.lines.find(l => l.id === clipProposal.line_id)?.audio_duration_ms || clipProposal.original_duration_ms,
             clipProposal.proposed_duration_ms
-          );
+          ); } catch { return res.status(422).json({ error: 'audio_stretch_failed', message: 'نسبت کشش صوت خارج از محدوده مجاز است.' }); }
+          if (!stretchResult.success) return res.status(422).json({ error: 'audio_stretch_failed', message: 'پردازش صوت ناموفق بود.' });
 
           if (stretchResult.success) {
             newAudioAssets.push({
@@ -2736,6 +2766,84 @@ app.get('/api/scenes/:id/shots', (req, res) => {
     continuity_warnings: warnings,
     dialogue_coverage: dialogueCoverage,
   });
+});
+
+app.get('/api/projects/:id/prompt-pack', (req, res) => {
+  const db = storage.getDb();
+  const project = db.projects.find(p => p.id === req.params.id);
+  if (!project) return res.status(404).json({ error: 'project_not_found' });
+  const chars = db.characters.filter(c => c.project_id === project.id);
+  const shots: PromptPackShot[] = [];
+  for (const scene of db.scenes.filter(s => s.project_id === project.id)) {
+    const stored = db.shots.filter(s => s.scene_id === scene.id).sort((a,b) => a.sequence_order-b.sequence_order);
+    const lines = db.lines.filter(l => l.scene_id === scene.id);
+    const entries = stored.length ? stored.map(s => ({ shot: s, line: lines.find(l => s.dialogue_line_ids?.includes(l.id)) })) : lines.map(l => ({ shot: null, line: l }));
+    for (const {shot, line} of entries) {
+      const speaker = chars.find(c => c.id === line?.character_id || (!line && shot?.character_ids?.includes(c.id)));
+      const visual = shot?.visual_prompt_en || shot?.description || `Dialogue scene at ${scene.location || scene.title}.`;
+      const continuity = shot?.continuity_notes || speaker?.appearance_notes || 'Maintain character appearance and setting.';
+      const negative = shot?.negative_constraints || 'blurry, distorted, watermark, extra limbs';
+      const text = line?.text || shot?.dialogue_fa || '';
+      const prompt = `${visual} Speaker: ${speaker?.name || 'character'}. Persian dialogue: ${text}. Continuity: ${continuity}`;
+      shots.push({ shot_index: shots.length + 1, character_id: speaker?.id || '', scene_title: scene.title, scene_description: scene.description || '', shot_description: shot?.description || visual, location: scene.location || '', speaker_name: speaker?.name || '', spoken_text: text, emotion: line?.emotion || 'neutral', delivery: line?.delivery || 'natural', timing: { start_ms: shot?.start_ms ?? line?.start_ms ?? null, end_ms: shot?.end_ms ?? line?.end_ms ?? null, estimated_duration_sec: (shot?.duration_ms || line?.audio_duration_ms || 3000)/1000 }, visual_prompt: visual, continuity_notes: continuity, negative_constraints: negative, target_engines: { veo: `[Veo] ${prompt}`, flow: `[Flow] ${prompt}`, general_ai_video: prompt } });
+    }
+  }
+  const pack: ProjectPromptPack = { project_id: project.id, project_title: project.title, language: project.language, style: project.style, generated_at: new Date().toISOString(), shots_count: shots.length, shots, disclaimer: 'این خروجی شامل پرامپت متنی است.' };
+  return res.json(pack);
+});
+
+app.get('/api/projects/:id/prompt-pack/text', async (req, res) => {
+  const response = await fetch(`http://127.0.0.1:${PORT}/api/projects/${encodeURIComponent(req.params.id)}/prompt-pack`);
+  if (!response.ok) return res.status(response.status).end();
+  const pack = await response.json() as ProjectPromptPack;
+  return res.type('text/plain').send(pack.shots.map(s => `# ${s.shot_index} ${s.scene_title}\n${s.target_engines.veo}\n${s.target_engines.flow}`).join('\n\n'));
+});
+
+app.get('/api/shots/:id/video-prompt', (req, res) => {
+  const db = storage.getDb();
+  const shot = db.shots.find(s => s.id === req.params.id);
+  const provider = String(req.query.provider || 'veo');
+  if (!shot) return res.status(404).json({ error: 'shot_not_found' });
+  if (provider !== 'veo' && provider !== 'flow' && provider !== 'generic') return res.status(400).json({ error: 'invalid_provider' });
+  return res.json(ShotDirectorService.adaptVideoPrompt(shot, db.characters.filter(c => c.project_id === shot.project_id), provider));
+});
+
+app.post('/api/scenes/:id/generate-dialogue', async (req, res) => {
+  const db = storage.getDb();
+  const scene = db.scenes.find(s => s.id === req.params.id);
+  if (!scene) return res.status(404).json({ error: 'scene_not_found' });
+  const chars = db.characters.filter(c => c.project_id === scene.project_id);
+  if (!chars.length) return res.status(400).json({ error: 'no_characters' });
+  const key = process.env.GEMINI_API_KEY;
+  if (!key || key === 'MY_GEMINI_API_KEY') return res.status(503).json({ error: 'gemini_key_missing' });
+  let model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+  const count = Math.max(1, Math.min(20, Number(req.body?.line_count) || 4));
+  try {
+    const contents = JSON.stringify({ task: 'Generate Persian dialogue. Return JSON object with proposals containing character_id, character_name, text, emotion, delivery and rationale. Use only provided character IDs.', count, scene: { title: scene.title, description: scene.description }, characters: chars.map(c=>({id:c.id,name:c.name,style:c.speaking_style})), prompt: String(req.body?.prompt || '').slice(0,8000), tone: String(req.body?.tone || '').slice(0,2000), constraints: String(req.body?.prohibited_constraints || '').slice(0,2000) });
+    const request = (name:string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name)}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{parts:[{text:contents}]}], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } }), signal: AbortSignal.timeout(45000) });
+    let response: Response;
+    try { response = await request(model); }
+    catch (error) {
+      model = model === 'gemini-3.5-flash' ? 'gemini-3.1-flash-lite' : 'gemini-3.5-flash'; response = await request(model);
+    }
+    if ([404,429,503].includes(response.status) && model !== 'gemini-3.5-flash') { model = 'gemini-3.5-flash'; response = await request(model); }
+    if (!response.ok) { console.warn('Dialogue model HTTP status', model, response.status); throw new Error('model_unavailable'); }
+    const result:any = await response.json();
+    const parsed = JSON.parse(result.candidates?.[0]?.content?.parts?.filter((p:any)=>!p.thought).map((p:any)=>p.text || '').join('') || '{}');
+    if (!Array.isArray(parsed.proposals)) throw new Error('invalid_response');
+    const proposals = parsed.proposals.filter((p:any) => chars.some(c=>c.id === p.character_id) && typeof p.text === 'string').slice(0,count).map((p:any)=>({...p, character_name: chars.find(c=>c.id === p.character_id)!.name}));
+    return res.json({ success: true, scene_id: scene.id, proposals, model_used: model, notes: 'پیشنهادها پیش از ثبت نیاز به تأیید دارند.' });
+  } catch (error) { console.warn('Dialogue generation failed', error instanceof Error ? error.name : 'unknown'); return res.status(502).json({ error: 'gemini_generation_failed', message: 'دریافت پیشنهاد از Gemini ناموفق بود. کلید و اتصال را بررسی کنید.' }); }
+});
+
+app.post('/api/scenes/:id/shots/ai-preview', async (req, res) => {
+  const db = storage.getDb();
+  const scene = db.scenes.find(s => s.id === req.params.id);
+  const project = db.projects.find(p => p.id === scene?.project_id);
+  if (!scene || !project) return res.status(404).json({ error: 'scene_not_found' });
+  const chars = db.characters.filter(c => c.project_id === project.id);
+  const lines = db.lines.filter(l => l.scene_id === scene.id);
+  return res.json(ShotDirectorService.generateHeuristicShotProposal(project, scene, lines, chars));
 });
 
 // Create a manual shot in scene
@@ -3697,6 +3805,16 @@ app.post('/api/import/dialogue/commit', (req, res) => {
 // ================= PHASE 3D: FULL AI PRODUCTION PROJECT IMPORT =================
 
 // Downloadable ChatGPT Authoring Prompt Template
+app.get('/api/import/production/template-prompt', (req, res) => {
+  const file = path.join(__dirname, 'chatgpt-production-prompt-template.md');
+  if (!fs.existsSync(file)) return res.status(404).json({ error: 'قالب پرامپت یافت نشد.' });
+  const prompt = fs.readFileSync(file, 'utf8');
+  if (req.query.download === 'true') {
+    res.setHeader('Content-Disposition', 'attachment; filename="chatgpt-production-prompt-template.md"');
+    return res.type('text/markdown').send(prompt);
+  }
+  return res.json({ success: true, format: PRODUCTION_PROJECT_FORMAT, prompt });
+});
 
 // JSON Schema Definition for dialogue-production-project/1.0
 app.get('/api/import/production/schema', (req, res) => {

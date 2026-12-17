@@ -1,6 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  activationCopyCode: () => ipcRenderer.invoke('activation:copy-code'),
+  activationRequestLicense: () => ipcRenderer.invoke('activation:request-license'),
+  activationSelectLicense: () => ipcRenderer.invoke('activation:select-license'),
+  activationExit: () => ipcRenderer.invoke('activation:exit'),
+  onActivationDetails: (callback: (machineCode: string) => void) => {
+    ipcRenderer.once('activation:details', (_event, code: string) => callback(code));
+    ipcRenderer.send('activation:ready');
+  },
   // Config management
   openExternal: (destination: string) => ipcRenderer.invoke('open-external', destination),
   sendContactEmail: (message: { name: string; email: string; subject: string; message: string }) =>
@@ -12,6 +20,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Gemini API Key
   setGeminiKey: (key: string) => ipcRenderer.invoke('set-gemini-key', key),
   getGeminiKey: () => ipcRenderer.invoke('get-gemini-key'),
+  keyVaultList: () => ipcRenderer.invoke('key-vault:list'),
+  keyVaultSave: (provider: string, name: string, key: string) => ipcRenderer.invoke('key-vault:save', provider, name, key),
+  keyVaultSelect: (id: string) => ipcRenderer.invoke('key-vault:select', id),
+  keyVaultRemove: (id: string) => ipcRenderer.invoke('key-vault:remove', id),
   
   // File dialogs
   openDialog: (options: any) => ipcRenderer.invoke('dialog-open', options),
